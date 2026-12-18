@@ -1,0 +1,700 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#eef1ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121a1f" media="(prefers-color-scheme: dark)">
+<title>Clasificador fallo BCG</title>
+<meta name="claude:search" content="Herramienta clínica que clasifica el fallo de BCG en tumor vesical no músculo-invasivo según EAU, IBCG y FDA. Se introducen hallazgos de cistoscopia, fechas y dosis de BCG y devuelve la categoría y el tratamiento. Incluye lista de casos, concordancia con kappa y tests del algoritmo. Diseño móvil con resultado fijo abajo.">
+<style>
+:root{
+  --paper:#eef1ef;--surface:#ffffff;--sunk:#e4e9e6;--ink:#15212b;--muted:#56636d;--rule:#cbd2cf;
+  --accent:#0d5b74;--accent-ink:#ffffff;--focus:#0d5b74;
+  --u-bg:#f6dcd5;--u-tx:#7d1d0e;--e-bg:#d4ece4;--e-tx:#0a4a3b;--n-bg:#e1e5e3;--n-tx:#2f3a40;--w-bg:#f7ead0;--w-tx:#664006;
+  --ok:#2c6a12;--ko:#a32d2d;--r-s:6px;--r-l:14px;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#121a1f;--surface:#1a2329;--sunk:#222d34;--ink:#e6ecea;--muted:#9eabb2;--rule:#33414a;
+  --accent:#6fb8d1;--accent-ink:#082029;--focus:#8fd0e6;
+  --u-bg:#4d1a10;--u-tx:#f7c9bc;--e-bg:#0b3a30;--e-tx:#a6e3cf;--n-bg:#2b363d;--n-tx:#d5dcda;--w-bg:#43290a;--w-tx:#f6cd83;--ok:#9ccc6b;--ko:#f29a9a;}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
+header{border-bottom:1px solid var(--rule);padding:calc(12px + env(safe-area-inset-top)) 16px 10px}
+header>*{max-width:1120px;margin-inline:auto}
+h1{font-size:19px;font-weight:700;letter-spacing:-.01em;margin:0}
+h2{font-size:17px;font-weight:650;margin:0 0 10px}
+.sub{color:var(--muted);font-size:13px;margin-top:1px}
+main{max-width:1120px;margin:0 auto;padding:12px 16px calc(32px + env(safe-area-inset-bottom));display:grid;gap:14px}
+main>*,.grid2>*{min-width:0}
+.card{background:var(--surface);border:1px solid var(--rule);border-radius:var(--r-l);padding:16px}
+.grid2{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:14px;align-items:start}
+.grid2>section:last-child{position:sticky;top:16px}
+fieldset{border:0;border-top:1px solid var(--rule);padding:14px 0 4px;margin:0}
+fieldset:first-of-type{border-top:0;padding-top:0}
+legend{float:left;width:100%;font-size:14px;font-weight:650;color:var(--ink);padding:0;margin-bottom:10px}
+legend+*{clear:both}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+label.f{display:flex;flex-direction:column;font-size:13px;color:var(--muted);gap:4px}
+input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--sunk);border:1px solid transparent;border-radius:var(--r-s);padding:0 10px;min-height:44px;min-width:0;width:100%}
+input[type=date]{appearance:none;-webkit-appearance:none}
+input:hover,select:hover{border-color:var(--rule)}
+input:disabled,select:disabled{opacity:.4}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+label.c{display:flex;align-items:center;gap:10px;font-size:15px;min-height:44px;padding:0 4px;cursor:pointer}
+label.c input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--accent);flex:none}
+.checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 12px}
+button{font:inherit;font-size:15px;font-weight:550;border-radius:var(--r-s);border:1px solid var(--rule);background:var(--surface);color:var(--ink);padding:0 14px;min-height:44px;cursor:pointer}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+button.danger{color:var(--ko)}
+button:active{transform:translateY(1px)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+form>.bar{padding-top:14px;border-top:1px solid var(--rule)}
+.res{border-radius:var(--r-s);padding:14px 16px}
+.res .cat{font-size:28px;font-weight:750;letter-spacing:-.02em;line-height:1.1}
+.res .meta{font-size:14px;margin-top:4px;opacity:.9}
+.res .trat{margin-top:12px;font-size:15px;line-height:1.5}
+.res ul{margin:10px 0 0;padding-left:18px;font-size:14px}
+.res .more{display:none}
+.U{background:var(--u-bg);color:var(--u-tx)}.E{background:var(--e-bg);color:var(--e-tx)}.N{background:var(--n-bg);color:var(--n-tx)}.W{background:var(--w-bg);color:var(--w-tx)}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:650;white-space:nowrap}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--rule);padding:8px;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:13px;white-space:nowrap}
+td select{font-size:14px;min-height:36px;padding:0 6px}
+td button{min-height:36px}
+.muted{color:var(--muted);font-size:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.kpi{background:var(--sunk);border-radius:var(--r-s);padding:10px 12px}
+.kpi .t{font-size:13px;color:var(--muted)}.kpi .v{font-size:20px;font-weight:700}
+.ok{color:var(--ok);font-weight:650}.ko{color:var(--ko);font-weight:650}
+details summary{cursor:pointer;font-weight:650;min-height:32px;display:flex;align-items:center}
+.hidden{display:none!important}
+.blind .algo{display:none}
+#resToggle{display:none}
+@media (min-width:861px){.res .more{display:block}}
+/* Móvil: veredicto fijo abajo, tabla de casos como fichas */
+@media (max-width:860px){
+  .grid2{grid-template-columns:1fr}
+  .grid2>section:last-child{top:auto;bottom:0;z-index:4;margin:0 -16px;border-radius:var(--r-l) var(--r-l) 0 0;border-bottom:0;padding:10px 16px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -6px 18px rgba(21,33,43,.12);max-height:70vh;overflow:auto}
+  #h-res{display:none}
+  .grid2>section:last-child>label.c{min-height:36px;font-size:14px;margin:0 0 6px!important}
+  #resToggle{display:block;width:100%;margin-top:8px}
+  .open .res .more{display:block}
+  .res .cat{font-size:24px}
+  #tableBox table,#tableBox tbody,#tableBox tr,#tableBox td{display:block;width:100%}
+  #tableBox thead{display:none}
+  #tableBox tr{border:1px solid var(--rule);border-radius:var(--r-s);padding:6px 10px;margin-bottom:10px}
+  #tableBox td{border:0;padding:4px 0;display:grid;grid-template-columns:96px 1fr;gap:8px;align-items:center}
+  #tableBox td::before{content:attr(data-l);color:var(--muted);font-size:13px}
+  #tableBox td:last-child{display:flex;gap:8px;padding-top:8px}
+  #tableBox td:last-child::before{content:none}
+}
+@media (prefers-reduced-motion:reduce){button:active{transform:none}}
+</style>
+<link rel="manifest" href="bcg.webmanifest">
+<link rel="apple-touch-icon" href="bcg-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fallo BCG">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+</head>
+<body>
+<header>
+  <h1>Clasificador del fallo de BCG en NMIBC</h1>
+  <div class="sub">Según EAU 2026, IBCG 2022 y FDA 2018. Funciona sin internet; los casos se guardan solo en este dispositivo.</div>
+</header>
+<main>
+  <div class="grid2">
+    <section class="card" aria-labelledby="h-form">
+      <h2 id="h-form">Evaluación a clasificar</h2>
+      <form id="form" autocomplete="off" onsubmit="return false">
+        <fieldset><legend>Identificación</legend>
+          <div class="row">
+            <label class="f">ID caso (anonimizado)<input id="id_caso" placeholder="p. ej. C-001"></label>
+            <label class="f">Tipo de evaluación
+              <select id="tipo_evaluacion">
+                <option value="EVAL_3M">EVAL_3M — 1ª cistoscopia tras inducción</option>
+                <option value="EVAL_POST2">EVAL_POST2 — 1ª tras reinducción/1er mantenimiento</option>
+                <option value="POSTERIOR">POSTERIOR — cualquier otra</option>
+              </select></label>
+            <label class="f">Fecha de la evaluación<input type="date" id="fecha_evaluacion"></label>
+          </div>
+        </fieldset>
+        <fieldset><legend>Hallazgo en esta evaluación</legend>
+          <div class="row">
+            <label class="f">Papilar<select id="papilar"><option>ninguno</option><option>Ta</option><option>T1</option></select></label>
+            <label class="f">Grado papilar<select id="grado"><option>n/a</option><option>HG</option><option>LG</option></select></label>
+          </div>
+          <div class="checks" style="margin-top:10px">
+            <label class="c"><input type="checkbox" id="cis"> CIS</label>
+            <label class="c"><input type="checkbox" id="mibc"> Invasión muscular</label>
+          </div>
+        </fieldset>
+        <fieldset id="fs3m"><legend>Hallazgo en EVAL_3M (primera cistoscopia)</legend>
+          <div class="row">
+            <label class="f">Papilar<select id="p3m"><option>ninguno</option><option>Ta</option><option>T1</option></select></label>
+            <label class="f">Grado papilar<select id="g3m"><option>n/a</option><option>HG</option><option>LG</option></select></label>
+          </div>
+          <div class="checks" style="margin-top:10px"><label class="c"><input type="checkbox" id="cis3m"> CIS</label></div>
+        </fieldset>
+        <fieldset><legend>Exposición a BCG hasta esta evaluación</legend>
+          <div class="row">
+            <label class="f">Inicio de inducción<input type="date" id="fecha_inicio_bcg"></label>
+            <label class="f">Última dosis antes de esta evaluación<input type="date" id="fecha_ultima_dosis"></label>
+            <label class="f">Dosis de inducción (0–6)<input type="number" id="dosis_induccion" min="0" max="6" step="1" value="6"></label>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <label class="f">Tratamiento adicional<select id="tipo_adicional"><option value="ninguno">ninguno</option><option value="reinduccion">reinducción</option><option value="mantenimiento">mantenimiento</option></select></label>
+            <label class="f" id="lbl_adic">Instilaciones adicionales<input type="number" id="dosis_adicionales" min="0" max="6" step="1" value="0"></label>
+          </div>
+        </fieldset>
+        <fieldset><legend>Otros</legend>
+          <div class="checks">
+            <label class="c"><input type="checkbox" id="respuesta_completa_previa"> Respuesta completa documentada previa</label>
+            <label class="c"><input type="checkbox" id="recidiva_durante_mantenimiento"> Evento HG durante mantenimiento</label>
+            <label class="c"><input type="checkbox" id="intolerancia"> Intolerancia a BCG</label>
+            <label class="c"><input type="checkbox" id="muy_alto_riesgo"> Factores de muy alto riesgo</label>
+          </div>
+        </fieldset>
+        <fieldset><legend>Categoría esperada (validación; asignar sin ver el resultado)</legend>
+          <div class="row">
+            <label class="f">Urólogo 1<select id="u1"></select></label>
+            <label class="f">Urólogo 2<select id="u2"></select></label>
+          </div>
+        </fieldset>
+        <div class="bar">
+          <button type="button" class="primary" id="btnAdd">Añadir a la lista</button>
+          <button type="button" id="btnClear">Limpiar formulario</button>
+          <span class="muted" id="editMsg"></span>
+        </div>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="h-res">
+      <h2 id="h-res">Resultado</h2>
+      <label class="c" style="margin-bottom:12px"><input type="checkbox" id="blind"> Modo ciego: ocultar el resultado para validar</label>
+      <div id="resBox"></div>
+      <button type="button" id="resToggle" aria-expanded="false">Ver tratamiento</button>
+    </section>
+  </div>
+
+  <section class="card" aria-labelledby="h-list">
+    <div class="bar" style="justify-content:space-between;margin-bottom:10px">
+      <h2 id="h-list" style="margin:0">Casos (<span id="nCasos">0</span>)</h2>
+      <div class="bar">
+        <button type="button" class="primary" id="btnXlsx">Exportar Excel</button>
+        <button type="button" id="btnSave">Guardar copia (.json)</button>
+        <button type="button" id="btnLoad">Cargar copia</button>
+        <button type="button" class="danger" id="btnWipe">Borrar todo</button>
+        <input type="file" id="fileIn" accept=".json,application/json" class="hidden">
+      </div>
+    </div>
+    <div class="tablewrap" id="tableBox"></div>
+  </section>
+
+  <section class="card" aria-labelledby="h-conc">
+    <h2 id="h-conc">Concordancia</h2>
+    <div class="kpis algo-wrap" id="concBox"></div>
+    <p class="muted" style="margin:10px 0 0">Kappa de Cohen no ponderado sobre las categorías principales. Solo se cuentan los casos con ambas categorías asignadas.</p>
+  </section>
+
+  <section class="card">
+    <details>
+      <summary>Comprobación del algoritmo (26 casos de prueba)</summary>
+      <div class="bar" style="margin:12px 0"><button type="button" id="btnTests">Ejecutar tests</button><span id="testSum" class="muted"></span></div>
+      <div class="tablewrap" id="testBox"></div>
+    </details>
+  </section>
+
+  <section class="card">
+    <details>
+      <summary>Convenciones y limitaciones</summary>
+      <ul class="muted">
+        <li>Inducción mínima ≥5/6 dosis (IBCG); reinducción completada ≥2/6; mantenimiento completado ≥2/3 (convención: la EAU no define "completado").</li>
+        <li>Ventanas ≤6 / ≤12 / ≤24 meses desde la última dosis, límites inclusivos. La ventana 6–24 m tras BCG inadecuada se mide desde la última dosis (ambigüedad 2: fijar a priori).</li>
+        <li>CIS ± papilar: ventana de 12 meses, persistente o recurrente (FDA 2018). Papilar sin CIS: 6 meses, recurrente.</li>
+        <li>BCG-relapsing tardío y BCG-exposed tras BCG adecuada se solapan (EAU 7.6 vs 7.8.2.c); el resultado lo marca como alerta.</li>
+        <li>"No clasificable" no equivale a observación ni a retraso terapéutico: indica revisión en comité.</li>
+        <li>Pruebas funcionales con casos sintéticos superadas; pendiente validación con casos reales.</li>
+      </ul>
+    </details>
+  </section>
+</main>
+
+<script>
+// ===== Lógica del clasificador (port exacto de clasificador_bcg.py) =====
+const CONFIG = {
+  UMBRAL_INDUCCION: 5,       // ≥5/6 dosis de inducción [EAU/IBCG]
+  UMBRAL_REINDUCCION: 2,     // ≥2/6 = reinducción "completada" (convención)
+  UMBRAL_MANTENIMIENTO: 2,   // ≥2/3 = mantenimiento "completado" (convención)
+  DIAS_MES: 30.4375,
+  ORIGEN_VENTANA_INADECUADA: "ultima_dosis", // ambigüedad 2: "ultima_dosis" | "inicio_bcg"
+};
+
+const TRATAMIENTO = {
+  "UNRESPONSIVE": "1) Cistectomía radical (recomendación fuerte). 2) Ensayo clínico. 3) Preservación vesical si no candidato o la rechaza.",
+  "BCG-EXPOSED": "1) Nueva BCG o cistectomía según situación individual. 2) Ensayo clínico.",
+  "BCG-EXPOSED_TARDIA_ADECUADA": "1) Nueva BCG o cistectomía según situación individual. 2) Ensayo clínico. (Como BCG-relapsing tardío, la EAU sugiere considerar cistectomía precoz; ver ambigüedad 1.)",
+  "RECIDIVA MUY TARDÍA": "Considerar nueva BCG según riesgo individual (EAU 7.8.2.c).",
+  "NO FALLO BCG": "Tratamiento individualizado (LG tras BCG: repetir BCG o quimioterapia intravesical si riesgo intermedio primario).",
+  "MIBC": "Fuera del algoritmo NMIBC.",
+  "NO CLASIFICABLE": "Comité multidisciplinar. No equivale a observación ni a retraso terapéutico.",
+};
+
+const CATEGORIAS = ["UNRESPONSIVE", "BCG-EXPOSED", "RECIDIVA MUY TARDÍA", "NO FALLO BCG", "MIBC", "NO CLASIFICABLE"];
+
+// Lesión: {papilar: "ninguno"|"Ta"|"T1", grado: "HG"|"LG"|"n/a", cis: bool, mibc: bool}
+const papilarHG = l => (l.papilar === "Ta" || l.papilar === "T1") && l.grado === "HG";
+const eventoHG = l => papilarHG(l) || !!l.cis;
+const libre = l => l.papilar === "ninguno" && !l.cis && !l.mibc;
+
+const induccionMinima = c => c.dosis_induccion >= CONFIG.UMBRAL_INDUCCION;
+function adicionalCompletado(c) {
+  if (c.tipo_adicional === "reinduccion") return c.dosis_adicionales >= CONFIG.UMBRAL_REINDUCCION;
+  if (c.tipo_adicional === "mantenimiento") return c.dosis_adicionales >= CONFIG.UMBRAL_MANTENIMIENTO;
+  return false;
+}
+const bcgAdecuada = c => induccionMinima(c) && adicionalCompletado(c);
+const soloInduccion = c => induccionMinima(c) && c.tipo_adicional === "ninguno" && c.dosis_adicionales === 0;
+
+function parseFecha(s) {
+  if (!s) return null;
+  const [y, m, d] = String(s).split("-").map(Number);
+  if (!y || !m || !d) return null;
+  return Date.UTC(y, m - 1, d);
+}
+const meses = (desde, hasta) => (hasta - desde) / 86400000 / CONFIG.DIAS_MES;
+
+function erroresCoherencia(c) {
+  const e = [];
+  const fi = parseFecha(c.fecha_inicio_bcg), fu = parseFecha(c.fecha_ultima_dosis), fe = parseFecha(c.fecha_evaluacion);
+  if (!["EVAL_3M", "EVAL_POST2", "POSTERIOR"].includes(c.tipo_evaluacion)) e.push("tipo de evaluación no válido");
+  if (fi === null || fu === null || fe === null) e.push("faltan fechas");
+  else if (!(fi <= fu && fu <= fe)) e.push("fechas incoherentes (inicio ≤ última dosis ≤ evaluación)");
+  if (!Number.isInteger(c.dosis_induccion) || c.dosis_induccion < 0 || c.dosis_induccion > 6) e.push("dosis de inducción fuera de 0–6");
+  if (!["ninguno", "reinduccion", "mantenimiento"].includes(c.tipo_adicional)) e.push("tipo de tratamiento adicional no válido");
+  const maxAdic = { ninguno: 0, reinduccion: 6, mantenimiento: 3 }[c.tipo_adicional] ?? 0;
+  if (!Number.isInteger(c.dosis_adicionales) || c.dosis_adicionales < 0 || c.dosis_adicionales > maxAdic)
+    e.push(`dosis adicionales fuera de 0–${maxAdic} para '${c.tipo_adicional}'`);
+  if (c.tipo_evaluacion === "EVAL_POST2" && c.tipo_adicional === "ninguno") e.push("EVAL_POST2 sin tratamiento adicional");
+  if (c.tipo_evaluacion === "EVAL_3M" && c.respuesta_completa_previa) e.push("respuesta completa previa incompatible con EVAL_3M");
+  for (const [nombre, l] of [["lesión", c.lesion], ["lesión EVAL_3M", c.lesion_3m]]) {
+    if (!l) continue;
+    if (!["ninguno", "Ta", "T1"].includes(l.papilar)) e.push(`${nombre}: papilar no válido`);
+    if (!["HG", "LG", "n/a"].includes(l.grado)) e.push(`${nombre}: grado no válido`);
+    if ((l.papilar === "ninguno") !== (l.grado === "n/a")) e.push(`${nombre}: grado incoherente con papilar`);
+  }
+  if (c.tipo_evaluacion !== "EVAL_3M" && !c.lesion_3m) e.push("faltan hallazgos de EVAL_3M");
+  return e;
+}
+
+function clasificar(c) {
+  const err = erroresCoherencia(c);
+  if (err.length) return { categoria: "NO CLASIFICABLE", subtipo: "datos", regla: "control", tratamiento: TRATAMIENTO["NO CLASIFICABLE"], alertas: err };
+
+  const L = c.lesion;
+  const m = meses(parseFecha(c.fecha_ultima_dosis), parseFecha(c.fecha_evaluacion));
+  const alertas = [];
+  if (c.intolerancia) alertas.push("Intolerancia: valorar tipo y gravedad antes de proponer BCG");
+  if (c.muy_alto_riesgo) alertas.push("Muy alto riesgo: priorizar valoración de cistectomía");
+  const r = (cat, sub, regla, key) => ({ categoria: cat, subtipo: sub, regla, tratamiento: TRATAMIENTO[key || cat], alertas, meses: m });
+
+  // 1. MIBC
+  if (L.mibc) return r("MIBC", "", "1");
+  // 2. Sin evento HG
+  if (!eventoHG(L)) return r("NO FALLO BCG", "LG o sin lesión", "2");
+
+  // 3. Refractory (persistencia o durante tratamiento)
+  if (c.tipo_evaluacion === "EVAL_3M" && L.papilar === "T1" && L.grado === "HG" && c.dosis_induccion >= 1)
+    return r("UNRESPONSIVE", "refractory", "3a");
+  if (c.tipo_evaluacion === "EVAL_POST2" && L.papilar === "Ta" && L.grado === "HG" && adicionalCompletado(c) && !c.respuesta_completa_previa)
+    return r("UNRESPONSIVE", "refractory", "3b");
+  if (c.tipo_evaluacion === "EVAL_POST2" && c.lesion_3m.cis && c.lesion_3m.papilar === "ninguno" && L.cis && adicionalCompletado(c))
+    return r("UNRESPONSIVE", "refractory", "3c");
+  if (c.recidiva_durante_mantenimiento) return r("UNRESPONSIVE", "refractory", "3d");
+
+  // 4. Resistant
+  if (c.tipo_evaluacion === "EVAL_3M" && (papilarHG(L) || L.cis) && L.papilar !== "T1" && induccionMinima(c) && c.tipo_adicional === "ninguno") {
+    if (c.intolerancia) { alertas.push("Sería BCG-resistant, pero el IBCG excluye a los intolerantes de BCG-exposed"); return r("NO CLASIFICABLE", "intolerancia", "9"); }
+    return r("BCG-EXPOSED", "resistant", "4");
+  }
+
+  // 5. BCG adecuada a la fecha
+  if (bcgAdecuada(c)) {
+    if (L.cis && m <= 12) return r("UNRESPONSIVE", "CIS persistente/recurrente ≤12 m", "5a");
+    if (!L.cis && papilarHG(L) && c.respuesta_completa_previa && m <= 6) return r("UNRESPONSIVE", "recidiva papilar precoz ≤6 m", "5a");
+    if (c.respuesta_completa_previa && m <= 24 && ((L.cis && m > 12) || (!L.cis && papilarHG(L) && m > 6))) {
+      if (c.intolerancia) { alertas.push("Sería BCG-exposed tardía, pero el IBCG excluye a los intolerantes"); return r("NO CLASIFICABLE", "intolerancia", "9"); }
+      alertas.push("Ambigüedad 1: coincide con BCG-relapsing tardío (EAU 7.6 vs 7.8.2.c)");
+      return r("BCG-EXPOSED", "recidiva tardía tras BCG adecuada", "5b", "BCG-EXPOSED_TARDIA_ADECUADA");
+    }
+  }
+
+  // 6. Recidiva tardía tras solo inducción
+  if (soloInduccion(c) && c.lesion_3m && libre(c.lesion_3m)) {
+    const origen = CONFIG.ORIGEN_VENTANA_INADECUADA === "ultima_dosis" ? parseFecha(c.fecha_ultima_dosis) : parseFecha(c.fecha_inicio_bcg);
+    const m6 = meses(origen, parseFecha(c.fecha_evaluacion));
+    if (m6 >= 6 && m6 <= 24) {
+      if (c.intolerancia) { alertas.push("Sería BCG-exposed tardía, pero el IBCG excluye a los intolerantes"); return r("NO CLASIFICABLE", "intolerancia", "9"); }
+      alertas.push(`Ambigüedad 2: ventana medida desde ${CONFIG.ORIGEN_VENTANA_INADECUADA === "ultima_dosis" ? "la última dosis" : "el inicio de BCG"}`);
+      return r("BCG-EXPOSED", "recidiva tardía tras BCG inadecuada", "6");
+    }
+  }
+
+  // 7. Recidiva muy tardía
+  if (induccionMinima(c) && m > 24) return r("RECIDIVA MUY TARDÍA", "", "7");
+
+  // 9. No clasificable
+  if (!induccionMinima(c)) alertas.push("<5/6 dosis de inducción: no cumple criterios de BCG-exposed (IBCG)");
+  if (c.tipo_adicional !== "ninguno" && !adicionalCompletado(c)) alertas.push("Tratamiento adicional incompleto");
+  return r("NO CLASIFICABLE", "sin regla aplicable", "9");
+}
+
+// ===== Concordancia y kappa de Cohen =====
+function concordancia(pares) {
+  const v = pares.filter(([a, b]) => a && b);
+  const n = v.length;
+  if (!n) return { n: 0, acuerdo: null, kappa: null };
+  const po = v.filter(([a, b]) => a === b).length / n;
+  const cats = [...new Set(v.flat())];
+  let pe = 0;
+  for (const k of cats) pe += (v.filter(([a]) => a === k).length / n) * (v.filter(([, b]) => b === k).length / n);
+  const kappa = pe === 1 ? null : (po - pe) / (1 - pe);
+  return { n, acuerdo: po, kappa };
+}
+
+// ===== Casos de prueba (idénticos a test_clasificador_bcg.py) =====
+function addDias(iso, dias) { const t = parseFecha(iso) + dias * 86400000; return new Date(t).toISOString().slice(0, 10); }
+const T = (() => {
+  const INICIO = "2025-01-01", FIN_IND = "2025-02-05", EVAL3M = "2025-04-01", FIN_REIND = "2025-05-13", POST2 = "2025-07-01";
+  const Les = (papilar = "ninguno", grado = "n/a", cis = false, mibc = false) => ({ papilar, grado, cis, mibc });
+  const LIBRE = Les(), TA_HG = Les("Ta", "HG"), T1_HG = Les("T1", "HG"), CIS = Les("ninguno", "n/a", true),
+    TA_HG_CIS = Les("Ta", "HG", true), TA_LG = Les("Ta", "LG");
+  const caso = kw => Object.assign({ id_caso: "t", tipo_evaluacion: "EVAL_3M", fecha_evaluacion: EVAL3M, lesion: LIBRE, lesion_3m: null,
+    fecha_inicio_bcg: INICIO, fecha_ultima_dosis: FIN_IND, dosis_induccion: 6, tipo_adicional: "ninguno", dosis_adicionales: 0,
+    respuesta_completa_previa: false, recidiva_durante_mantenimiento: false, intolerancia: false, muy_alto_riesgo: false }, kw);
+  const post2 = (lesion, lesion_3m, kw = {}) => caso(Object.assign({ tipo_evaluacion: "EVAL_POST2", fecha_evaluacion: POST2, lesion, lesion_3m,
+    tipo_adicional: "reinduccion", dosis_adicionales: 6, fecha_ultima_dosis: FIN_REIND }, kw));
+  const tardiaAdec = (lesion, dias, kw = {}) => caso(Object.assign({ tipo_evaluacion: "POSTERIOR", fecha_evaluacion: addDias(FIN_REIND, dias), lesion,
+    lesion_3m: CIS, tipo_adicional: "reinduccion", dosis_adicionales: 6, fecha_ultima_dosis: FIN_REIND, respuesta_completa_previa: true }, kw));
+  const soloInd = (lesion, dias, kw = {}) => caso(Object.assign({ tipo_evaluacion: "POSTERIOR", fecha_evaluacion: addDias(FIN_IND, dias), lesion,
+    lesion_3m: LIBRE, respuesta_completa_previa: true }, kw));
+  return [
+    ["01 T1 HG a 3 m, 6/6", caso({ lesion: T1_HG }), "UNRESPONSIVE", "3a"],
+    ["02 T1 HG a 3 m, 4/6", caso({ lesion: T1_HG, dosis_induccion: 4 }), "UNRESPONSIVE", "3a"],
+    ["03 CIS aislado a 3 m, 6/6", caso({ lesion: CIS }), "BCG-EXPOSED", "4"],
+    ["04 Ta HG a 3 m, intolerante", caso({ lesion: TA_HG, intolerancia: true }), "NO CLASIFICABLE", "9"],
+    ["05 CIS aislado persistente tras reinducción", post2(CIS, CIS), "UNRESPONSIVE", "3c"],
+    ["06 Ta HG persistente tras reinducción", post2(TA_HG, TA_HG), "UNRESPONSIVE", "3b"],
+    ["07 Ta HG+CIS a 3 m; solo CIS tras reinducción", post2(CIS, TA_HG_CIS), "UNRESPONSIVE", "5a"],
+    ["08 Ta HG+CIS a 3 m; ambos persisten", post2(TA_HG_CIS, TA_HG_CIS), "UNRESPONSIVE", "3b"],
+    ["09 RC tras reinducción; Ta HG a 18 m", tardiaAdec(TA_HG, 548), "BCG-EXPOSED", "5b"],
+    ["10 BCG adecuada, Ta HG+CIS a 9 m", tardiaAdec(TA_HG_CIS, 274), "UNRESPONSIVE", "5a"],
+    ["11 BCG adecuada, Ta HG sin CIS a 9 m", tardiaAdec(TA_HG, 274), "BCG-EXPOSED", "5b"],
+    ["12 BCG adecuada, CIS a 13 m", tardiaAdec(CIS, 396), "BCG-EXPOSED", "5b"],
+    ["13 BCG adecuada, Ta HG a 6 m exactos", tardiaAdec(TA_HG, 182), "UNRESPONSIVE", "5a"],
+    ["14 BCG adecuada, CIS a 12 m exactos", tardiaAdec(CIS, 365), "UNRESPONSIVE", "5a"],
+    ["15 Ta HG a 3 m, 4/6 por desabastecimiento", caso({ lesion: TA_HG, dosis_induccion: 4 }), "NO CLASIFICABLE", "9"],
+    ["16 Solo inducción, T1 HG a 14 m", soloInd(T1_HG, 426), "BCG-EXPOSED", "6"],
+    ["17 Solo inducción, Ta HG a 4 m", soloInd(TA_HG, 122), "NO CLASIFICABLE", "9"],
+    ["18 6/6, Ta HG a 30 m", soloInd(TA_HG, 913), "RECIDIVA MUY TARDÍA", "7"],
+    ["19 Intolerante, Ta HG a 30 m", soloInd(TA_HG, 913, { intolerancia: true }), "RECIDIVA MUY TARDÍA", "7"],
+    ["20 Ta LG a 8 m", tardiaAdec(TA_LG, 243), "NO FALLO BCG", "2"],
+    ["21 CIS a 3 m; CIS + Ta LG tras reinducción", post2(Les("Ta", "LG", true), CIS), "UNRESPONSIVE", "3c"],
+    ["22 Invasión muscular", caso({ lesion: Les("T1", "HG", false, true) }), "MIBC", "1"],
+    ["23 HG durante mantenimiento", caso({ tipo_evaluacion: "POSTERIOR", fecha_evaluacion: "2025-09-01", lesion: TA_HG, lesion_3m: LIBRE,
+      tipo_adicional: "mantenimiento", dosis_adicionales: 3, fecha_ultima_dosis: "2025-08-01", respuesta_completa_previa: true,
+      recidiva_durante_mantenimiento: true }), "UNRESPONSIVE", "3d"],
+    ["24 Fechas incoherentes", caso({ lesion: TA_HG, fecha_evaluacion: "2024-12-01" }), "NO CLASIFICABLE", "control"],
+    ["25 Reinducción incompleta (1/6), Ta HG tras ella", caso({ tipo_evaluacion: "EVAL_POST2", fecha_evaluacion: POST2, lesion: TA_HG,
+      lesion_3m: TA_HG, tipo_adicional: "reinduccion", dosis_adicionales: 1, fecha_ultima_dosis: "2025-04-08" }), "NO CLASIFICABLE", "9"],
+    ["26 Intolerante, BCG adecuada, Ta HG a 9 m", tardiaAdec(TA_HG, 274, { intolerancia: true }), "NO CLASIFICABLE", "9"],
+  ];
+})();
+
+function ejecutarTests() {
+  return T.map(([nombre, c, cat, regla]) => {
+    const res = clasificar(c);
+    return { nombre, ok: res.categoria === cat && res.regla === regla, esperado: `${cat} (${regla})`, obtenido: `${res.categoria} (${res.regla})` };
+  });
+}
+
+
+
+</script>
+<script>
+// ===== Estado y persistencia local =====
+const KEY = "clasificador_bcg_v1";
+let casos = [];
+let editIdx = null;
+function guardarLocal(){ try{ localStorage.setItem(KEY, JSON.stringify(casos)); }catch(e){} }
+function cargarLocal(){ try{ const s = localStorage.getItem(KEY); if(s) casos = JSON.parse(s) || []; }catch(e){ casos = []; } }
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const claseCat = c => c === "UNRESPONSIVE" ? "U" : c === "BCG-EXPOSED" ? "E" : c === "NO CLASIFICABLE" ? "W" : "N";
+
+for (const id of ["u1","u2"]) $(id).innerHTML = '<option value="">—</option>' + CATEGORIAS.map(c => `<option>${c}</option>`).join("");
+
+// ===== Formulario ⇄ caso =====
+function leerForm(){
+  const tipo = $("tipo_evaluacion").value;
+  return {
+    id_caso: $("id_caso").value.trim(),
+    tipo_evaluacion: tipo,
+    fecha_evaluacion: $("fecha_evaluacion").value,
+    lesion: { papilar: $("papilar").value, grado: $("grado").value, cis: $("cis").checked, mibc: $("mibc").checked },
+    lesion_3m: tipo === "EVAL_3M" ? null : { papilar: $("p3m").value, grado: $("g3m").value, cis: $("cis3m").checked, mibc: false },
+    fecha_inicio_bcg: $("fecha_inicio_bcg").value,
+    fecha_ultima_dosis: $("fecha_ultima_dosis").value,
+    dosis_induccion: parseInt($("dosis_induccion").value, 10),
+    tipo_adicional: $("tipo_adicional").value,
+    dosis_adicionales: $("tipo_adicional").value === "ninguno" ? 0 : parseInt($("dosis_adicionales").value, 10),
+    respuesta_completa_previa: tipo === "EVAL_3M" ? false : $("respuesta_completa_previa").checked,
+    recidiva_durante_mantenimiento: $("recidiva_durante_mantenimiento").checked,
+    intolerancia: $("intolerancia").checked,
+    muy_alto_riesgo: $("muy_alto_riesgo").checked,
+    esperado_u1: $("u1").value, esperado_u2: $("u2").value,
+  };
+}
+function escribirForm(c){
+  $("id_caso").value = c.id_caso; $("tipo_evaluacion").value = c.tipo_evaluacion; $("fecha_evaluacion").value = c.fecha_evaluacion;
+  $("papilar").value = c.lesion.papilar; $("grado").value = c.lesion.grado; $("cis").checked = c.lesion.cis; $("mibc").checked = c.lesion.mibc;
+  const l3 = c.lesion_3m || { papilar: "ninguno", grado: "n/a", cis: false };
+  $("p3m").value = l3.papilar; $("g3m").value = l3.grado; $("cis3m").checked = l3.cis;
+  $("fecha_inicio_bcg").value = c.fecha_inicio_bcg; $("fecha_ultima_dosis").value = c.fecha_ultima_dosis;
+  $("dosis_induccion").value = c.dosis_induccion; $("tipo_adicional").value = c.tipo_adicional; $("dosis_adicionales").value = c.dosis_adicionales;
+  for (const k of ["respuesta_completa_previa","recidiva_durante_mantenimiento","intolerancia","muy_alto_riesgo"]) $(k).checked = !!c[k];
+  $("u1").value = c.esperado_u1 || ""; $("u2").value = c.esperado_u2 || "";
+  syncForm();
+}
+
+// Coherencia visual del formulario (grado n/a si no hay papilar, campos dependientes)
+function syncForm(){
+  for (const [p, g] of [["papilar","grado"],["p3m","g3m"]]) {
+    const ninguno = $(p).value === "ninguno";
+    $(g).disabled = ninguno;
+    if (ninguno) $(g).value = "n/a"; else if ($(g).value === "n/a") $(g).value = "HG";
+  }
+  const es3m = $("tipo_evaluacion").value === "EVAL_3M";
+  $("fs3m").classList.toggle("hidden", es3m);
+  $("respuesta_completa_previa").disabled = es3m;
+  if (es3m) $("respuesta_completa_previa").checked = false;
+  const ta = $("tipo_adicional").value;
+  $("dosis_adicionales").disabled = ta === "ninguno";
+  $("dosis_adicionales").max = ta === "mantenimiento" ? 3 : 6;
+  $("lbl_adic").firstChild.textContent = ta === "mantenimiento" ? "Instilaciones de mantenimiento (0–3)" : ta === "reinduccion" ? "Instilaciones de reinducción (0–6)" : "Instilaciones adicionales";
+  if (ta === "ninguno") $("dosis_adicionales").value = 0;
+  mostrarResultado();
+}
+
+function htmlResultado(res){
+  const m = typeof res.meses === "number" ? `, ${res.meses.toFixed(1).replace(".", ",")} meses desde la última dosis` : "";
+  return `<div class="res ${claseCat(res.categoria)}">
+    <div class="cat">${esc(res.categoria)}</div>
+    <div class="meta">${esc(res.subtipo || "—")}, regla ${esc(res.regla)}${m}</div>
+    <div class="more"><div class="trat"><strong>Tratamiento (EAU 2026, tabla 7.5):</strong> ${esc(res.tratamiento)}</div>
+    ${res.alertas.length ? `<ul>${res.alertas.map(a => `<li>${esc(a)}</li>`).join("")}</ul>` : ""}</div>
+  </div>`;
+}
+function mostrarResultado(){
+  if ($("blind").checked) { $("resBox").innerHTML = '<p class="muted">Modo ciego activo: el resultado se muestra al desactivarlo.</p>'; return; }
+  const c = leerForm();
+  if (!c.fecha_evaluacion || !c.fecha_inicio_bcg || !c.fecha_ultima_dosis) { $("resBox").innerHTML = '<p class="muted">Rellena las tres fechas para ver la clasificación.</p>'; return; }
+  $("resBox").innerHTML = htmlResultado(clasificar(c));
+}
+
+// ===== Lista de casos =====
+function resumenLesion(l){
+  if (!l) return "—";
+  const p = l.papilar === "ninguno" ? "" : `${l.papilar} ${l.grado}`;
+  const parts = [p, l.cis ? "CIS" : "", l.mibc ? "MIBC" : ""].filter(Boolean);
+  return parts.length ? parts.join(" + ") : "libre";
+}
+function render(){
+  $("nCasos").textContent = casos.length;
+  const blind = $("blind").checked;
+  if (!casos.length) { $("tableBox").innerHTML = '<p class="muted">Todavía no hay casos. Rellena el formulario y pulsa "Añadir a la lista".</p>'; }
+  else {
+    const opts = sel => '<option value="">—</option>' + CATEGORIAS.map(c => `<option${c===sel?" selected":""}>${c}</option>`).join("");
+    $("tableBox").innerHTML = `<table><thead><tr><th>ID</th><th>Evaluación</th><th>Fecha</th><th>Hallazgo</th><th>EVAL_3M</th><th>Inducción</th><th>Adicional</th>
+      ${blind ? "" : "<th>Algoritmo</th><th>Regla</th>"}<th>Urólogo 1</th><th>Urólogo 2</th><th></th></tr></thead><tbody>
+      ${casos.map((c, i) => { const r = clasificar(c); return `<tr>
+        <td data-l="ID">${esc(c.id_caso || "(sin ID)")}</td><td data-l="Evaluación">${esc(c.tipo_evaluacion)}</td><td data-l="Fecha">${esc(c.fecha_evaluacion)}</td>
+        <td data-l="Hallazgo">${esc(resumenLesion(c.lesion))}</td><td data-l="EVAL_3M">${esc(resumenLesion(c.lesion_3m))}</td><td data-l="Inducción">${c.dosis_induccion}/6</td>
+        <td data-l="Adicional">${c.tipo_adicional === "ninguno" ? "—" : esc(c.tipo_adicional + " " + c.dosis_adicionales)}</td>
+        ${blind ? "" : `<td data-l="Algoritmo"><div><span class="badge ${claseCat(r.categoria)}">${esc(r.categoria)}</span><div class="muted">${esc(r.subtipo)}</div></div></td><td data-l="Regla">${esc(r.regla)}</td>`}
+        <td data-l="Urólogo 1"><select data-i="${i}" data-k="esperado_u1">${opts(c.esperado_u1)}</select></td>
+        <td data-l="Urólogo 2"><select data-i="${i}" data-k="esperado_u2">${opts(c.esperado_u2)}</select></td>
+        <td style="white-space:nowrap"><button type="button" data-edit="${i}">Editar</button> <button type="button" class="danger" data-del="${i}">Borrar</button></td>
+      </tr>`; }).join("")}</tbody></table>`;
+  }
+  renderConc();
+}
+function renderConc(){
+  const res = casos.map(c => clasificar(c).categoria);
+  const filas = [
+    ["Algoritmo vs urólogo 1", casos.map((c, i) => [res[i], c.esperado_u1])],
+    ["Algoritmo vs urólogo 2", casos.map((c, i) => [res[i], c.esperado_u2])],
+    ["Urólogo 1 vs urólogo 2", casos.map(c => [c.esperado_u1, c.esperado_u2])],
+  ];
+  const blind = $("blind").checked;
+  $("concBox").innerHTML = filas.map(([t, pares], j) => {
+    if (blind && j < 2) return `<div class="kpi"><div class="t">${t}</div><div class="v muted">oculto (modo ciego)</div></div>`;
+    const k = concordancia(pares);
+    const v = k.n ? `${(k.acuerdo*100).toFixed(1)} % · κ ${k.kappa === null ? "n/c" : k.kappa.toFixed(2)}` : "—";
+    return `<div class="kpi"><div class="t">${t} (n = ${k.n})</div><div class="v">${v}</div></div>`;
+  }).join("");
+}
+
+$("tableBox").addEventListener("change", e => {
+  const s = e.target; if (s.dataset.i === undefined) return;
+  casos[+s.dataset.i][s.dataset.k] = s.value; guardarLocal(); renderConc();
+});
+$("tableBox").addEventListener("click", e => {
+  const b = e.target;
+  if (b.dataset.del !== undefined) {
+    const i = +b.dataset.del;
+    if (confirm(`¿Borrar el caso ${casos[i].id_caso || "(sin ID)"}?`)) { casos.splice(i, 1); if (editIdx === i) salirEdicion(); guardarLocal(); render(); }
+  }
+  if (b.dataset.edit !== undefined) {
+    editIdx = +b.dataset.edit; escribirForm(casos[editIdx]);
+    $("btnAdd").textContent = "Guardar cambios"; $("editMsg").textContent = `Editando ${casos[editIdx].id_caso || "(sin ID)"}`;
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+});
+function salirEdicion(){ editIdx = null; $("btnAdd").textContent = "Añadir a la lista"; $("editMsg").textContent = ""; }
+
+$("btnAdd").addEventListener("click", () => {
+  const c = leerForm();
+  if (!c.fecha_evaluacion || !c.fecha_inicio_bcg || !c.fecha_ultima_dosis) { alert("Faltan fechas: evaluación, inicio de inducción y última dosis."); return; }
+  if (editIdx !== null) { casos[editIdx] = c; salirEdicion(); } else casos.push(c);
+  guardarLocal(); render();
+  $("id_caso").value = ""; $("u1").value = ""; $("u2").value = ""; $("id_caso").focus();
+});
+$("btnClear").addEventListener("click", () => { $("form").reset(); salirEdicion(); syncForm(); });
+$("form").addEventListener("input", syncForm);
+$("form").addEventListener("change", syncForm);
+$("blind").addEventListener("change", () => { mostrarResultado(); render(); });
+$("resToggle").addEventListener("click", () => {
+  const sec = $("resToggle").closest("section"), abierto = sec.classList.toggle("open");
+  $("resToggle").setAttribute("aria-expanded", abierto); $("resToggle").textContent = abierto ? "Ocultar tratamiento" : "Ver tratamiento";
+});
+
+// ===== Copia JSON =====
+function descargar(nombre, blob){
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nombre;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+const hoy = () => new Date().toISOString().slice(0, 10);
+$("btnSave").addEventListener("click", () => descargar(`casos_BCG_${hoy()}.json`, new Blob([JSON.stringify(casos, null, 1)], { type: "application/json" })));
+$("btnLoad").addEventListener("click", () => $("fileIn").click());
+$("fileIn").addEventListener("change", async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const data = JSON.parse(await f.text());
+    if (!Array.isArray(data)) throw new Error("formato no válido");
+    if (casos.length && !confirm(`Se sustituirán los ${casos.length} casos actuales por los ${data.length} del archivo. ¿Continuar?`)) return;
+    casos = data; guardarLocal(); render();
+  } catch (err) { alert("No se pudo cargar el archivo: " + err.message); }
+  e.target.value = "";
+});
+$("btnWipe").addEventListener("click", () => { if (casos.length && confirm("¿Borrar todos los casos de este navegador? (Exporta antes si los necesitas)")) { casos = []; guardarLocal(); render(); } });
+
+// ===== Exportación .xlsx (escritor ZIP mínimo, sin dependencias) =====
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(b){ let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zip(files){
+  const enc = new TextEncoder(), parts = [], central = []; let off = 0;
+  for (const [name, text] of files) {
+    const nb = enc.encode(name), data = enc.encode(text), crc = crc32(data);
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+    h.setUint16(10, 0, true); h.setUint16(12, 0x21, true); h.setUint32(14, crc, true); h.setUint32(18, data.length, true);
+    h.setUint32(22, data.length, true); h.setUint16(26, nb.length, true); h.setUint16(28, 0, true);
+    parts.push(new Uint8Array(h.buffer), nb, data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true);
+    c.setUint16(12, 0, true); c.setUint16(14, 0x21, true); c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true);
+    c.setUint16(28, nb.length, true); c.setUint16(30, 0, true); c.setUint16(32, 0, true); c.setUint16(34, 0, true); c.setUint16(36, 0, true);
+    c.setUint32(38, 0, true); c.setUint32(42, off, true);
+    central.push(new Uint8Array(c.buffer), nb);
+    off += 30 + nb.length + data.length;
+  }
+  const cdSize = central.reduce((s, p) => s + p.length, 0);
+  const e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true);
+  e.setUint32(12, cdSize, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...central, new Uint8Array(e.buffer)], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+}
+const xe = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "");
+function colL(n){ let s = ""; n++; while (n) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
+function hojaXml(filas, anchos){
+  const rows = filas.map((f, r) => `<row r="${r+1}">` + f.map((v, c) => {
+    const ref = colL(c) + (r + 1), s = r === 0 ? ' s="1"' : "";
+    if (v === null || v === undefined || v === "") return "";
+    if (v instanceof Date) return `<c r="${ref}" s="2"><v>${(v.getTime() - Date.UTC(1899, 11, 30)) / 86400000}</v></c>`;
+    if (typeof v === "number" && isFinite(v)) return `<c r="${ref}"${s}><v>${v}</v></c>`;
+    return `<c r="${ref}" t="inlineStr"${s}><is><t xml:space="preserve">${xe(v)}</t></is></c>`;
+  }).join("") + "</row>").join("");
+  const cols = anchos ? "<cols>" + anchos.map((w, i) => `<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join("") + "</cols>" : "";
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>${cols}<sheetData>${rows}</sheetData></worksheet>`;
+}
+function exportarXlsx(){
+  if (!casos.length) { alert("No hay casos que exportar."); return; }
+  const si = b => b ? "sí" : "no";
+  const cab = ["id_caso","tipo_evaluacion","fecha_evaluacion","papilar","grado","CIS","MIBC","3M_papilar","3M_grado","3M_CIS",
+    "fecha_inicio_bcg","fecha_ultima_dosis","dosis_induccion","tipo_adicional","dosis_adicionales","respuesta_completa_previa",
+    "recidiva_durante_mantenimiento","intolerancia","muy_alto_riesgo","meses_desde_ultima_dosis","categoria","subtipo","regla",
+    "tratamiento_EAU","alertas","esperado_urologo1","esperado_urologo2","concuerda_alg_U1","concuerda_alg_U2","concuerda_U1_U2"];
+  const filas = [cab];
+  for (const c of casos) {
+    const r = clasificar(c), l3 = c.lesion_3m;
+    const cmp = (a, b) => a && b ? (a === b ? 1 : 0) : "";
+    const fd = iso => { const t = parseFecha(iso); return t === null ? "" : new Date(t); };
+    filas.push([c.id_caso, c.tipo_evaluacion, fd(c.fecha_evaluacion), c.lesion.papilar, c.lesion.grado, si(c.lesion.cis), si(c.lesion.mibc),
+      l3 ? l3.papilar : "", l3 ? l3.grado : "", l3 ? si(l3.cis) : "", fd(c.fecha_inicio_bcg), fd(c.fecha_ultima_dosis), c.dosis_induccion,
+      c.tipo_adicional, c.dosis_adicionales, si(c.respuesta_completa_previa), si(c.recidiva_durante_mantenimiento), si(c.intolerancia),
+      si(c.muy_alto_riesgo), typeof r.meses === "number" ? Math.round(r.meses * 10) / 10 : "", r.categoria, r.subtipo, r.regla,
+      r.tratamiento, r.alertas.join(" | "), c.esperado_u1 || "", c.esperado_u2 || "",
+      cmp(r.categoria, c.esperado_u1), cmp(r.categoria, c.esperado_u2), cmp(c.esperado_u1, c.esperado_u2)]);
+  }
+  const res = casos.map(c => clasificar(c).categoria);
+  const conc = [["Comparación","Casos evaluables","% acuerdo","Kappa de Cohen"]];
+  for (const [t, pares] of [["Algoritmo vs urólogo 1", casos.map((c, i) => [res[i], c.esperado_u1])],
+                             ["Algoritmo vs urólogo 2", casos.map((c, i) => [res[i], c.esperado_u2])],
+                             ["Urólogo 1 vs urólogo 2", casos.map(c => [c.esperado_u1, c.esperado_u2])]]) {
+    const k = concordancia(pares);
+    conc.push([t, k.n, k.n ? Math.round(k.acuerdo * 1000) / 10 : "", k.kappa === null ? "" : Math.round(k.kappa * 1000) / 1000]);
+  }
+  conc.push([]); conc.push([`Exportado ${hoy()} · Clasificador fallo BCG (EAU 2026 / IBCG 2022 / FDA 2018). Kappa no ponderado; solo casos con ambas categorías.`]);
+  const ct = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`;
+  const rels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
+  const wb = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Casos" sheetId="1" r:id="rId1"/><sheet name="Concordancia" sheetId="2" r:id="rId2"/></sheets></workbook>`;
+  const wbr = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+  const st = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="10"/><name val="Arial"/></font><font><b/><sz val="10"/><name val="Arial"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="14" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const anchos = cab.map(h => h === "tratamiento_EAU" || h === "alertas" ? 60 : Math.max(10, h.length + 2));
+  descargar(`clasificacion_BCG_${hoy()}.xlsx`, zip([
+    ["[Content_Types].xml", ct], ["_rels/.rels", rels], ["xl/workbook.xml", wb], ["xl/_rels/workbook.xml.rels", wbr],
+    ["xl/styles.xml", st], ["xl/worksheets/sheet1.xml", hojaXml(filas, anchos)], ["xl/worksheets/sheet2.xml", hojaXml(conc, [30, 16, 12, 16])],
+  ]));
+}
+$("btnXlsx").addEventListener("click", exportarXlsx);
+
+// ===== Tests =====
+$("btnTests").addEventListener("click", () => {
+  const r = ejecutarTests(), ok = r.filter(x => x.ok).length;
+  $("testSum").innerHTML = `<span class="${ok === r.length ? "ok" : "ko"}">${ok}/${r.length} correctos</span>`;
+  $("testBox").innerHTML = `<table><thead><tr><th></th><th>Caso</th><th>Esperado</th><th>Obtenido</th></tr></thead><tbody>${r.map(x =>
+    `<tr><td class="${x.ok ? "ok" : "ko"}">${x.ok ? "OK" : "FALLO"}</td><td>${esc(x.nombre)}</td><td>${esc(x.esperado)}</td><td>${esc(x.obtenido)}</td></tr>`).join("")}</tbody></table>`;
+});
+
+// ===== Inicio =====
+cargarLocal(); syncForm(); render();
+</script>
+<script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
+</body>
+</html>

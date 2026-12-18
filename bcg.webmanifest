@@ -1,0 +1,29 @@
+{
+ "name": "Clasificador fallo BCG",
+ "short_name": "Fallo BCG",
+ "start_url": "bcg.html",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#eef1ef",
+ "theme_color": "#eef1ef",
+ "lang": "es",
+ "icons": [
+  {
+   "src": "bcg-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "bcg-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "bcg-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "id": "bcg.html"
+}

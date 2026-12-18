@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Briganti · Riesgo de invasión ganglionar</title>
+<meta name="claude:search" content="Calculadora clínica del riesgo de invasión ganglionar en cáncer de próstata con los modelos Briganti 2019 (biopsia dirigida por RM) y Briganti 2023 (PET-PSMA negativo). Se introducen PSA, datos de RM y biopsia, y muestra el porcentaje de riesgo sobre una escala con los cortes del 5 y el 7 por ciento. Diseño móvil.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#11161c" media="(prefers-color-scheme: dark)">
+<style>
+:root{
+  --bg:#ffffff;--sunk:#eef0f2;--ink:#16202a;--muted:#55616c;--rule:#d5dadf;
+  --accent:#34489a;--accent-ink:#ffffff;--focus:#34489a;
+  --low:#1f6b45;--low-bg:#dcefe4;--mid:#8a5a00;--mid-bg:#f8e9c8;--high:#a12e22;--high-bg:#f7dcd8;
+  --scale-low:#7cc39b;--scale-mid:#f0c35a;--scale-high:#e07a6c;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#11161c;--sunk:#1d252e;--ink:#e7ecf0;--muted:#a3afba;--rule:#2f3a45;
+  --accent:#95a8ee;--accent-ink:#10173a;--focus:#b3c2f5;
+  --low:#9fdcb8;--low-bg:#123426;--mid:#f3cf7c;--mid-bg:#3b2b07;--high:#f4aaa0;--high-bg:#45181a;
+  --scale-low:#2f7d55;--scale-mid:#b8892a;--scale-high:#b2493c;}}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums}
+.wrap{max-width:980px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom))}
+header{padding-bottom:14px;border-bottom:1px solid var(--rule);margin-bottom:4px}
+h1{font-size:24px;line-height:1.15;font-weight:750;letter-spacing:-.015em;margin:0 0 4px}
+.subtitle{color:var(--muted);font-size:14px;margin:0}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+section.inputs>fieldset{border:0;border-bottom:1px solid var(--rule);margin:0;padding:16px 0}
+legend{float:left;width:100%;font-size:15px;font-weight:700;padding:0;margin-bottom:10px}
+legend+*{clear:both}
+legend span{font-weight:500;color:var(--muted)}
+.field{margin-bottom:14px}.field:last-child{margin-bottom:0}
+.lbl{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+.hint{font-size:13px;color:var(--muted);margin:6px 0 0;line-height:1.4}
+input[type=number]{width:100%;min-height:46px;padding:0 12px;font:inherit;font-size:17px;color:var(--ink);background:var(--sunk);border:1px solid transparent;border-radius:8px}
+input[type=number]:hover{border-color:var(--rule)}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.seg{display:flex;background:var(--sunk);border-radius:10px;padding:3px;gap:3px}
+.seg>*{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:4px 6px;border:0;border-radius:8px;background:transparent;color:var(--muted);font:inherit;font-size:15px;font-weight:600;line-height:1.15;cursor:pointer}
+.seg .radio-option input{position:absolute;opacity:0;pointer-events:none}
+.seg .checked,.seg .active{background:var(--bg);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.seg .radio-option:has(input:focus-visible){outline:2px solid var(--focus)}
+.check-option{display:flex;align-items:center;gap:12px;min-height:46px;font-size:15px;cursor:pointer}
+.check-option input{width:22px;height:22px;margin:0;accent-color:var(--accent);flex:none}
+.calc-btn{width:100%;min-height:52px;margin-top:18px;font:inherit;font-size:17px;font-weight:700;color:var(--accent-ink);background:var(--accent);border:0;border-radius:10px;cursor:pointer}
+.calc-btn:active{transform:translateY(1px)}
+.msg{font-size:14px;color:var(--high);background:var(--high-bg);border-radius:8px;padding:10px 12px;margin:12px 0 0}
+.msg:empty{display:none}
+section.results{position:sticky;top:16px;padding-top:16px}
+.results h2{font-size:15px;font-weight:700;margin:0 0 10px}
+.empty{color:var(--muted);font-size:15px;border:1px dashed var(--rule);border-radius:12px;padding:20px 16px;margin:0}
+.result-card{display:none;border:1px solid var(--rule);border-radius:12px;padding:16px;margin-bottom:14px}
+.result-card.show{display:block}
+.rc-head{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:6px}
+.rc-name{font-size:16px;font-weight:700}
+.rc-tag{font-size:13px;color:var(--muted)}
+.pct{font-size:52px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.pct-label{font-size:13px;color:var(--muted);margin-top:2px}
+.scale{position:relative;height:10px;border-radius:5px;margin:22px 0 26px;background:linear-gradient(90deg,var(--scale-low) 0 25%,var(--scale-mid) 25% 35%,var(--scale-high) 35% 100%)}
+.scale .tick{position:absolute;top:14px;transform:translateX(-50%);font-size:12px;color:var(--muted)}
+.scale .needle{position:absolute;top:-7px;width:4px;height:24px;margin-left:-2px;border-radius:2px;background:var(--ink);box-shadow:0 0 0 2px var(--bg)}
+.risk-badge{display:inline-block;padding:6px 12px;border-radius:8px;font-size:14px;font-weight:650}
+.risk-badge.low{background:var(--low-bg);color:var(--low)}
+.risk-badge.mid{background:var(--mid-bg);color:var(--mid)}
+.risk-badge.high{background:var(--high-bg);color:var(--high)}
+.na-note{font-size:15px;color:var(--muted);margin:4px 0 0}
+.cutoff-table{width:100%;border-collapse:collapse;margin-top:14px;font-size:14px}
+.cutoff-table th,.cutoff-table td{padding:6px 4px;text-align:left;border-bottom:1px solid var(--rule)}
+.cutoff-table th{color:var(--muted);font-weight:600;font-size:13px}
+.cutoff-table td.n,.cutoff-table th.n{text-align:right}
+.disclaimer{font-size:13px;color:var(--muted);margin:14px 0 0;line-height:1.5}
+.source{font-size:13px;color:var(--muted);line-height:1.6;margin:10px 0 0}
+@media (max-width:760px){
+  .layout{grid-template-columns:1fr;gap:0}
+  section.results{position:static}
+  .calc-btn{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));box-shadow:0 6px 18px rgba(22,32,42,.18)}
+}
+@media (prefers-reduced-motion:reduce){.calc-btn:active{transform:none}}
+</style>
+<link rel="manifest" href="briganti.webmanifest">
+<link rel="apple-touch-icon" href="briganti-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Briganti">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Riesgo de invasión ganglionar</h1>
+    <p class="subtitle">Briganti 2019 (biopsia dirigida por RM) y Briganti 2023 (PET-PSMA negativo)</p>
+  </header>
+
+  <div class="layout">
+  <section class="inputs" aria-label="Datos del paciente">
+    <fieldset>
+      <legend>Datos generales</legend>
+      <div class="row2">
+        <div class="field">
+          <label class="lbl" for="psa">PSA (ng/mL)</label>
+          <input type="number" id="psa" step="0.1" min="0" inputmode="decimal" placeholder="p. ej. 7,5">
+        </div>
+        <div class="field">
+          <span class="lbl" id="psmaLbl">PET-PSMA preoperatorio</span>
+          <div class="seg radio-group" id="psmaGroup" role="radiogroup" aria-labelledby="psmaLbl">
+            <label class="radio-option checked"><input type="radio" name="psma" value="neg" checked>Negativo</label>
+            <label class="radio-option"><input type="radio" name="psma" value="none">No realizado</label>
+          </div>
+        </div>
+      </div>
+      <p class="hint">Briganti 2023 solo se aplica con PET-PSMA negativo.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>RM multiparamétrica</legend>
+      <div class="field">
+        <label class="lbl" for="dmax">Diámetro máximo de la lesión índice (mm)</label>
+        <input type="number" id="dmax" step="1" min="0" inputmode="numeric" placeholder="p. ej. 18">
+      </div>
+      <label class="check-option" id="eceCheckLabel"><input type="checkbox" id="eceCheck"> Extensión extracapsular (ECE)</label>
+      <label class="check-option" id="sviCheckLabel"><input type="checkbox" id="sviCheck"> Invasión de vesículas seminales (SVI)</label>
+      <p class="hint">Marca las dos si coexisten. Ambos modelos usan solo la más grave (SVI &gt; ECE &gt; confinado).</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Biopsia, hallazgo global</legend>
+      <div class="field">
+        <span class="lbl" id="isupLbl">ISUP global (peor hallazgo, cualquier técnica)</span>
+        <div class="seg toggle-group" id="isupGroup" role="group" aria-labelledby="isupLbl">
+          <button type="button" class="toggle-btn active" data-val="1" aria-pressed="true">1</button>
+          <button type="button" class="toggle-btn" data-val="2" aria-pressed="false">2</button>
+          <button type="button" class="toggle-btn" data-val="3" aria-pressed="false">3</button>
+          <button type="button" class="toggle-btn" data-val="4" aria-pressed="false">4</button>
+          <button type="button" class="toggle-btn" data-val="5" aria-pressed="false">5</button>
+        </div>
+        <p class="hint">Briganti 2023 solo distingue grado 5 frente a 1–4.</p>
+      </div>
+      <div class="field">
+        <label class="lbl" for="coresPos">% de cilindros positivos en biopsia sistemática (cualquier grado)</label>
+        <input type="number" id="coresPos" step="1" min="0" max="100" inputmode="numeric" placeholder="p. ej. 40">
+        <p class="hint">Lo usa Briganti 2023.</p>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Biopsia dirigida <span>(solo Briganti 2019)</span></legend>
+      <div class="field">
+        <span class="lbl" id="tIsupLbl">ISUP en la biopsia dirigida</span>
+        <div class="seg toggle-group" id="targetIsupGroup" role="group" aria-labelledby="tIsupLbl">
+          <button type="button" class="toggle-btn active" data-val="none" aria-pressed="true">Sin dirigida</button>
+          <button type="button" class="toggle-btn" data-val="1-2" aria-pressed="false">1–2</button>
+          <button type="button" class="toggle-btn" data-val="3" aria-pressed="false">3</button>
+          <button type="button" class="toggle-btn" data-val="4+" aria-pressed="false">≥4</button>
+        </div>
+      </div>
+      <div class="field">
+        <label class="lbl" for="coresCsPCa">% de cilindros ISUP ≥2 en la biopsia sistemática concomitante</label>
+        <input type="number" id="coresCsPCa" step="1" min="0" max="100" inputmode="numeric" placeholder="p. ej. 25">
+        <p class="hint">Distinto del anterior: solo cuentan los cilindros ISUP ≥2 de la sistemática.</p>
+      </div>
+    </fieldset>
+
+    <p class="msg" id="msg" role="alert"></p>
+    <button type="button" class="calc-btn" onclick="calcularTodo()">Calcular riesgo</button>
+  </section>
+
+  <section class="results" id="results" aria-labelledby="resH">
+    <h2 id="resH">Resultado</h2>
+    <p class="empty" id="emptyNote">Introduce los datos y pulsa Calcular riesgo.</p>
+
+    <div class="result-card" id="b23-result">
+      <div class="rc-head"><span class="rc-name">Briganti 2023</span><span class="rc-tag">miN0M0</span></div>
+      <div class="pct" id="b23-pctValue">—</div>
+      <div class="pct-label">Riesgo de invasión ganglionar</div>
+      <div class="scale" aria-hidden="true"><span class="needle" id="b23-needle"></span><span class="tick" style="left:0;transform:none">0</span><span class="tick" style="left:25%">5 %</span><span class="tick" style="left:35%">7 %</span><span class="tick" style="left:100%;transform:translateX(-100%);white-space:nowrap">≥20 %</span></div>
+      <div class="risk-badge" id="b23-riskBadge"></div>
+      <table class="cutoff-table">
+        <thead><tr><th>Corte</th><th class="n">ePLND evitadas</th><th class="n">LNI perdidas</th></tr></thead>
+        <tbody>
+          <tr><td>5 %</td><td class="n">47 %</td><td class="n">2,1 %</td></tr>
+          <tr><td>7 %</td><td class="n">61 %</td><td class="n">3,4 %</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="result-card" id="b23-na-result">
+      <div class="rc-head"><span class="rc-name">Briganti 2023</span><span class="rc-tag">miN0M0</span></div>
+      <p class="na-note">No aplicable: requiere PET-PSMA preoperatorio negativo. Usa Briganti 2019.</p>
+    </div>
+
+    <div class="result-card" id="b19-result">
+      <div class="rc-head"><span class="rc-name">Briganti 2019</span><span class="rc-tag">biopsia dirigida</span></div>
+      <div class="pct" id="b19-pctValue">—</div>
+      <div class="pct-label">Riesgo de invasión ganglionar</div>
+      <div class="scale" aria-hidden="true"><span class="needle" id="b19-needle"></span><span class="tick" style="left:0;transform:none">0</span><span class="tick" style="left:25%">5 %</span><span class="tick" style="left:35%">7 %</span><span class="tick" style="left:100%;transform:translateX(-100%);white-space:nowrap">≥20 %</span></div>
+      <div class="risk-badge" id="b19-riskBadge"></div>
+      <table class="cutoff-table">
+        <thead><tr><th>Corte</th><th class="n">ePLND evitadas</th><th class="n">LNI perdidas</th></tr></thead>
+        <tbody>
+          <tr><td>5 %</td><td class="n">51 %</td><td class="n">1,8 %</td></tr>
+          <tr><td>7 %</td><td class="n">57 %</td><td class="n">1,6 %</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="disclaimer">Apoyo clínico; no sustituye el juicio médico. Cada modelo tiene su propia población de validación.</p>
+    <p class="source">
+      Briganti 2023: Gandaglia et al., Eur Urol Oncol 2023;6:543–552 (Tabla 2, AUC 78 %).<br>
+      Briganti 2019: Gandaglia et al., Eur Urol 2019;75:506–14 (Supplementary Table 1, Modelo 5, AUC 86 %).
+    </p>
+  </section>
+  </div>
+</div>
+
+<script>
+  function wireRadioGroup(groupId) {
+    document.querySelectorAll('#' + groupId + ' .radio-option').forEach(opt => {
+      opt.querySelector('input').addEventListener('change', () => {
+        document.querySelectorAll('#' + groupId + ' .radio-option').forEach(o => o.classList.remove('checked'));
+        opt.classList.add('checked');
+      });
+    });
+  }
+  function wireToggleGroup(groupId) {
+    document.querySelectorAll('#' + groupId + ' .toggle-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#' + groupId + ' .toggle-btn').forEach(b => { b.classList.remove('active'); b.setAttribute('aria-pressed', 'false'); });
+        btn.classList.add('active'); btn.setAttribute('aria-pressed', 'true');
+      });
+    });
+  }
+  wireRadioGroup('psmaGroup');
+  ['isupGroup','targetIsupGroup'].forEach(wireToggleGroup);
+
+  // Avisos en la página en lugar de alert()
+  const avisos = [];
+  function avisar(t) { avisos.push(t); }
+  function fmtPct(p) { return p.toFixed(1).replace('.', ',') + ' %'; }
+  // Escala visual: 0–20 % ocupa el ancho; 5 % y 7 % quedan en el 25 % y el 35 %
+  function moverAguja(id, pct) { document.getElementById(id).style.left = Math.min(pct, 20) / 20 * 100 + '%'; }
+  function pintarBadge(badge, prob) {
+    if (prob < 0.05) { badge.textContent='Por debajo del 5 %: ePLND generalmente no indicada'; badge.className='risk-badge low'; }
+    else if (prob < 0.07) { badge.textContent='Entre el 5 y el 7 %: zona de decisión clínica'; badge.className='risk-badge mid'; }
+    else { badge.textContent='Por encima del 7 %: considerar ePLND'; badge.className='risk-badge high'; }
+  }
+
+  function calcularTodo() {
+    avisos.length = 0;
+    const psa = parseFloat(document.getElementById('psa').value);
+    const psma = document.querySelector('input[name="psma"]:checked').value;
+    const dmax = parseFloat(document.getElementById('dmax').value);
+    const ece = document.getElementById('eceCheck').checked;
+    const svi = document.getElementById('sviCheck').checked;
+    const isup = parseInt(document.querySelector('#isupGroup .toggle-btn.active').dataset.val);
+    const coresPos = parseFloat(document.getElementById('coresPos').value);
+    const isupTarget = document.querySelector('#targetIsupGroup .toggle-btn.active').dataset.val;
+    const coresCsPCa = parseFloat(document.getElementById('coresCsPCa').value);
+
+    if (isNaN(psa)) {
+      document.getElementById('msg').textContent = 'Introduce al menos el PSA.';
+      document.getElementById('psa').focus();
+      return;
+    }
+
+    calcBriganti2023(psa, ece, svi, dmax, isup, coresPos, psma);
+    calcBriganti2019(psa, ece, svi, dmax, isupTarget, coresCsPCa);
+
+    document.getElementById('msg').textContent = avisos.join(' ');
+    const alguno = document.querySelector('.result-card.show');
+    document.getElementById('emptyNote').style.display = alguno ? 'none' : '';
+    if (alguno && window.matchMedia('(max-width:760px)').matches) {
+      const suave = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      document.getElementById('results').scrollIntoView({ behavior: suave ? 'smooth' : 'auto' });
+    }
+  }
+
+  // ---------- BRIGANTI 2023 ----------
+  const B23_INTERCEPT=-4.807, B23_PSA=0.0085, B23_ECE=0.7288, B23_SVI=1.3835, B23_DMAX=0.0489, B23_GG5=0.8757, B23_CORES=0.0160;
+  function calcBriganti2023(psa, ece, svi, dmax, isup, coresPos, psma) {
+    if (psma === 'none') {
+      document.getElementById('b23-result').classList.remove('show');
+      document.getElementById('b23-na-result').classList.add('show');
+      return;
+    }
+    document.getElementById('b23-na-result').classList.remove('show');
+    if (isNaN(dmax) || isNaN(coresPos)) {
+      document.getElementById('b23-result').classList.remove('show');
+      avisar('Para Briganti 2023 completa también el diámetro de la lesión y el % de cilindros positivos.');
+      return;
+    }
+    let logit = B23_INTERCEPT + B23_PSA*psa + B23_DMAX*dmax + B23_CORES*coresPos;
+    if (svi) logit += B23_SVI; else if (ece) logit += B23_ECE;
+    if (isup === 5) logit += B23_GG5;
+    const prob = 1/(1+Math.exp(-logit));
+    const pct = prob*100;
+    document.getElementById('b23-pctValue').textContent = fmtPct(pct);
+    moverAguja('b23-needle', pct);
+    pintarBadge(document.getElementById('b23-riskBadge'), prob);
+    document.getElementById('b23-result').classList.add('show');
+  }
+
+  // ---------- BRIGANTI 2019 ----------
+  const B19_INTERCEPT=-4.5974, B19_PSA=0.0416, B19_ECE=1.2214, B19_SVI=1.4672, B19_DMAX=0.0311, B19_GG3=1.2032, B19_GG4PLUS=1.8063, B19_CORES_CSPCA=0.0119;
+  function calcBriganti2019(psa, ece, svi, dmax, isupTarget, coresCsPCa) {
+    if (isupTarget === 'none') {
+      document.getElementById('b19-result').classList.remove('show');
+      return;
+    }
+    if (isNaN(dmax) || isNaN(coresCsPCa)) {
+      document.getElementById('b19-result').classList.remove('show');
+      avisar('Para Briganti 2019 completa también el diámetro de la lesión y el % de cilindros con csPCa.');
+      return;
+    }
+    let logit = B19_INTERCEPT + B19_PSA*psa + B19_DMAX*dmax + B19_CORES_CSPCA*coresCsPCa;
+    if (svi) logit += B19_SVI; else if (ece) logit += B19_ECE;
+    if (isupTarget === '3') logit += B19_GG3;
+    if (isupTarget === '4+') logit += B19_GG4PLUS;
+    const prob = 1/(1+Math.exp(-logit));
+    const pct = prob*100;
+    document.getElementById('b19-pctValue').textContent = fmtPct(pct);
+    moverAguja('b19-needle', pct);
+    pintarBadge(document.getElementById('b19-riskBadge'), prob);
+    document.getElementById('b19-result').classList.add('show');
+  }
+</script>
+
+<script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
+</body>
+</html>
